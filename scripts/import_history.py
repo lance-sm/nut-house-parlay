@@ -40,7 +40,7 @@ ALIASES = {
     "tamu": "Texas A&M", "a&m": "Texas A&M", "texas a&m": "Texas A&M",
     "nd": "Notre Dame", "notre dame": "Notre Dame",
     "the u": "Miami", "miami": "Miami",
-    "ohio st": "Ohio State", "ohio state": "Ohio State",
+    "ohio st": "Ohio State", "ohio state": "Ohio State", "osu": "Ohio State",
     "boise st": "Boise State", "boise state": "Boise State",
     "mississppi state": "Mississippi State",
     "ok state": "Oklahoma State",
@@ -60,6 +60,8 @@ ALIASES = {
 OVERRIDES = {
     (3, "3", "noah"): {"text": "SMU/UL O58.5", "side": "o", "line": 58.5,
                        "note": "Sheet says only SMU/UL; side and line from the site's Week 3 ticket"},
+    (3, "12", "patrick"): {"kind": "ml", "team": "Kentucky", "teams": None, "side": None, "line": None,
+                           "note": "Sheet lists Iowa State ML/Kentucky ML; the ticket had Kentucky"},
 }
 
 
