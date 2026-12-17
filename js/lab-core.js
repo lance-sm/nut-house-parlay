@@ -10,7 +10,7 @@
 // Every probability here is for the side named. Spread lines are from the picked side (+ = getting points).
 // Home line conventions follow model.js / insights.js (odds.spread is the HOME line, negative = home favored).
 
-import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261113e";
+import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261217a";
 
 // How much of each signal reaches the hit chance. Walk-forward, our ratings alone went ~48% against
 // closing spreads this season (scripts/backtest_model.mjs), so they set "our line" and break ties but don't
@@ -109,9 +109,9 @@ export const SIDE_ANGLES = [
   { id: "road-chalk", label: "Road favorite of 10+", why: "Laying double digits on the road is a tax",
     test: (s, c) => !c.home && !c.neutral && c.line !== null && c.line <= -10 },
   { id: "bowl-push", label: "One win from bowl eligible", why: "Five wins in November: the sixth is worth a lot",
-    test: (s, c) => c.wk >= 9 && s.w === 5 },
+    test: (s, c) => c.wk >= 9 && c.wk <= 15 && s.w === 5 },
   { id: "dead-season", label: "Season's over", why: "Can't reach six wins anymore; nothing left to play for",
-    test: (s, c) => c.wk >= 9 && s.w + Math.max(0, 12 - s.n) < 6 },
+    test: (s, c) => c.wk >= 9 && c.wk <= 15 && s.w + Math.max(0, 12 - s.n) < 6 },
 ];
 
 export const TOTAL_ANGLES = [

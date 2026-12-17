@@ -6,8 +6,8 @@
 //
 // Leg shape is documented at the top of grade.js. Styles live in css/builder.css.
 
-import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText, etDateKey } from "./espn.js?v=20261113e";
-import { legLabel, fmtLine, fmtOdds, parlayPrice, americanToDecimal, decimalToAmerican } from "./grade.js?v=20261113e";
+import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText, etDateKey } from "./espn.js?v=20261217a";
+import { legLabel, fmtLine, fmtOdds, parlayPrice, americanToDecimal, decimalToAmerican } from "./grade.js?v=20261217a";
 
 /* ================================ search ================================ */
 
@@ -477,14 +477,14 @@ export function mountBuilder(root, { initial = null, crew = [], onSave, onCancel
   /* ---------------- week loading ---------------- */
 
   function weekLabel() {
-    if (st.seasonType === 3) return "Bowls";
+    if (st.seasonType === 3) return "Bowls & Playoff";
     if (st.seasonType === 1) return "Preseason";
     return st.week ? `Week ${st.week}` : "This week";
   }
 
   function renderWeek() {
     const canPrev = st.week != null && (st.seasonType === 3 || (st.seasonType === 2 && st.week > 1));
-    const canNext = st.week != null && (st.seasonType === 1 || (st.seasonType === 2 && st.week < 16));
+    const canNext = st.week != null && (st.seasonType === 1 || st.seasonType === 2);
     const [prev, next] = $$(".b-wk-btn");
     prev.disabled = !canPrev;
     next.disabled = !canNext;
@@ -506,9 +506,11 @@ export function mountBuilder(root, { initial = null, crew = [], onSave, onCancel
   function stepWeek(d) {
     let { week, seasonType } = st;
     if (week == null) return;
-    if (seasonType === 3) { if (d > 0) return; week = 16; seasonType = 2; }
+    // Week 15 is the last regular-season week; past it comes the Bowls & Playoff slate.
+    if (seasonType === 3) { if (d > 0) return; week = 15; seasonType = 2; }
     else if (seasonType === 1) { if (d < 0) return; week = 1; seasonType = 2; }
-    else { week += d; if (week < 1 || week > 16) return; }
+    else if (week + d > 15) { week = 1; seasonType = 3; }
+    else { week += d; if (week < 1) return; }
     loadWeek({ week, seasonType, year: st.year ?? undefined });
   }
 
@@ -593,7 +595,7 @@ export function mountBuilder(root, { initial = null, crew = [], onSave, onCancel
       if (!g.completed) return `<span class="chip even">${esc(g.detail || "Postponed")}</span>`;
       return `<span class="chip">${esc(/^final/i.test(g.detail || "") ? g.detail : "Final")}</span>`;
     }
-    return `<span class="b-when">${esc(kickoffText(g.date))}</span>`;
+    return `${g.note ? `<span class="b-note">${esc(g.note)}</span>` : ""}<span class="b-when">${esc(kickoffText(g.date))}</span>`;
   }
 
   function rowInner(g) {

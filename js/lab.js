@@ -8,17 +8,18 @@
 // Data, all public and keyless: ESPN's week scoreboard (games + current odds), data/season-YYYY.json
 // (finished games with closing lines, the model's fuel) and data/history.json (the house's own picks).
 
-import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText } from "./espn.js?v=20261113e";
-import { loadSeasonData, getCrew } from "./store.js?v=20261113e";
-import { loadHistory } from "./history.js?v=20261113e";
-import { ratingsTable, FCS } from "./model.js?v=20261113e";
+import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText } from "./espn.js?v=20261217a";
+import { loadSeasonData, getCrew } from "./store.js?v=20261217a";
+import { loadHistory } from "./history.js?v=20261217a";
+import { ratingsTable, FCS } from "./model.js?v=20261217a";
 import {
   buildContext, analyzeGame, boards, isFbsGame, labBacktest, settle, recText,
   BUCKET_TEXT, KNOBS,
-} from "./lab-core.js?v=20261113e";
+} from "./lab-core.js?v=20261217a";
 
 const WEEK_MIN = 1;
-const WEEK_MAX = 16;
+const REG_MAX = 15;     // last regular-season week; "next" from here goes to Bowls & Playoff
+const POST = 3;         // ESPN season type for the postseason
 const MINUS = "−";
 const DOT = " · ";
 const BOARD_SIZE = 5;
@@ -106,29 +107,34 @@ export function mountLab(root, { onOpenGame } = {}) {
     return historyPromise;
   }
 
-  async function load({ week, year }) {
+  async function load({ week, year, seasonType = 2 }) {
     const mine = ++seq;
     st.loading = true;
     st.error = null;
     paint();
     try {
-      const key = week && year ? `${year}:${week}` : null;
+      const key = week && year ? `${year}:${seasonType}:${week}` : null;
       let slate = key ? slateCache.get(key) : null;
       if (!slate) {
-        slate = await fetchWeekSlate({ week: week || undefined, seasonType: 2, year: year || undefined });
-        slateCache.set(`${slate.year}:${slate.week}`, slate);
+        slate = await fetchWeekSlate({ week: week || undefined, seasonType, year: year || undefined });
+        slateCache.set(`${slate.year}:${slate.seasonType}:${slate.week}`, slate);
       }
       if (mine !== seq || destroyed) return;
       st.slate = slate;
       st.week = slate.week;
       st.year = slate.year;
+      st.seasonType = slate.seasonType === POST ? POST : 2;
+      if (!st.sortTouched) st.f.sort = st.seasonType === POST ? "kick" : "best";
       const [season, history] = await Promise.all([seasonFor(st.year), historyDoc()]);
       if (mine !== seq || destroyed) return;
       st.season = season;
       st.history = history;
       if (!season) throw new Error("This season's game file isn't available yet");
-      st.ctx = buildContext(season, { week: st.week, history, crew: getCrew() });
-      st.analyses = deriveGames(slate, season).filter((g) => isFbsGame(st.ctx, g)).map((g) => analyzeGame(st.ctx, g));
+      // Bowls and the playoff come after every regular-season week, so the model rates on all of them.
+      st.ctx = buildContext(season, { week: st.seasonType === POST ? 99 : st.week, history, crew: getCrew() });
+      st.analyses = deriveGames(slate, season)
+        .filter((g) => g.home.tbd || g.away.tbd || isFbsGame(st.ctx, g))
+        .map((g) => (g.home.tbd || g.away.tbd) ? tbdGame(g) : analyzeGame(st.ctx, g));
     } catch (err) {
       if (mine !== seq || destroyed) return;
       st.error = (err && err.message) || "Couldn’t reach ESPN";
@@ -137,6 +143,11 @@ export function mountLab(root, { onOpenGame } = {}) {
     st.loading = false;
     paint();
     if (st.season && st.backtest === undefined) scheduleBacktest();
+  }
+
+  // A playoff game whose teams aren't set yet: list it, but no line or model numbers until ESPN fills it in.
+  function tbdGame(g) {
+    return { game: g, id: g.id, th: "", ta: "", proj: { margin: 0 }, nhLine: null, nhTotal: null, homeWin: null, bets: [], best: null, hasLine: false, tbd: true };
   }
 
   // Finished (and some live) games lose their lines on ESPN's scoreboard; the season file has the close.
@@ -173,8 +184,14 @@ export function mountLab(root, { onOpenGame } = {}) {
     if (!el || !root.contains(el)) return;
     const act = el.dataset.act;
     if (act === "week") {
-      const w = Math.min(WEEK_MAX, Math.max(WEEK_MIN, (st.week || 1) + Number(el.dataset.d)));
-      if (w !== st.week) { st.open.clear(); load({ week: w, year: st.year }); }
+      const d = Number(el.dataset.d);
+      if (st.seasonType === POST) {
+        if (d < 0) { st.open.clear(); load({ week: REG_MAX, year: st.year, seasonType: 2 }); }
+        return;
+      }
+      if (d > 0 && (st.week || 1) >= REG_MAX) { st.open.clear(); load({ week: 1, year: st.year, seasonType: POST }); return; }
+      const w = Math.min(REG_MAX, Math.max(WEEK_MIN, (st.week || 1) + d));
+      if (w !== st.week) { st.open.clear(); load({ week: w, year: st.year, seasonType: 2 }); }
     } else if (act === "board") {
       st.board = el.dataset.v;
       paintBoards();
@@ -204,7 +221,7 @@ export function mountLab(root, { onOpenGame } = {}) {
       st.showAllRatings = !st.showAllRatings;
       paintRatings();
     } else if (act === "retry") {
-      load({ week: st.week, year: st.year });
+      load({ week: st.week, year: st.year, seasonType: st.seasonType || 2 });
     }
   }
 
@@ -212,6 +229,7 @@ export function mountLab(root, { onOpenGame } = {}) {
     const el = e.target;
     if (!el.dataset || !el.dataset.f) return;
     const k = el.dataset.f;
+    if (k === "sort") st.sortTouched = true;
     st.f[k] = el.type === "checkbox" ? el.checked : el.value;
     paintList();
   }
@@ -220,10 +238,11 @@ export function mountLab(root, { onOpenGame } = {}) {
 
   function paint() {
     if (destroyed) return;
-    wkName.textContent = st.week ? `Week ${st.week}` : "Pick Lab";
+    const post = st.seasonType === POST;
+    wkName.textContent = post ? "Bowls & Playoff" : st.week ? `Week ${st.week}` : "Pick Lab";
     wkSub.textContent = st.ctx ? `Nut House Line${DOT}rated through week ${st.ctx.model.throughWeek}` : "The Nut House Line";
-    prevBtn.disabled = !st.week || st.week <= WEEK_MIN || st.loading;
-    nextBtn.disabled = !st.week || st.week >= WEEK_MAX || st.loading;
+    prevBtn.disabled = !st.week || (!post && st.week <= WEEK_MIN) || st.loading;
+    nextBtn.disabled = !st.week || post || st.loading;
     paintStats();
     if (st.loading && !st.analyses.length) {
       body.innerHTML = `<div class="card lb-empty"><p class="lb-busy">Crunching the slate${"…"}</p></div>`;
@@ -450,12 +469,13 @@ export function mountLab(root, { onOpenGame } = {}) {
     const g = a.game;
     const open = st.open.has(a.id);
     const b = a.best;
+    if (a.tbd) return tbdCardHTML(a);
     const bestTxt = !b ? (a.hasLine ? "No edge on this one" : "Waiting on a line")
       : b.value > 0.004 ? `${b.label} ${odds(b.odds)}${DOT}${pct(b.hit)}${DOT}${GRADE[b.grade]}` : `Pass${DOT}nothing beats the vig`;
     return `<li class="card lb-game" data-game="${esc(a.id)}" data-open="${open}" data-grade="${b && b.value > 0.004 ? b.grade : "pass"}">
       <button type="button" class="lb-game-top" data-act="toggle" data-id="${esc(a.id)}" aria-expanded="${open}">
         <span class="lb-teams">${teamLine(g.away, a.ta)}${teamLine(g.home, a.th)}</span>
-        <span class="lb-when">${scoreTxt(g)}${g.broadcast ? `<span class="lb-tv">${esc(g.broadcast)}</span>` : ""}</span>
+        <span class="lb-when">${noteHTML(g)}${scoreTxt(g)}${g.broadcast ? `<span class="lb-tv">${esc(g.broadcast)}</span>` : ""}</span>
         <span class="lb-lines">
           <span><b>Line</b> ${esc(marketLine(a))}</span>
           <span><b>Ours</b> ${esc(ourLine(a))}</span>
@@ -463,6 +483,25 @@ export function mountLab(root, { onOpenGame } = {}) {
         <span class="lb-best"><span class="lb-best-k">Lab</span> ${esc(bestTxt)}</span>
       </button>
       ${open ? detailHTML(a) : ""}
+    </li>`;
+  }
+
+  function noteHTML(g) {
+    return g.note ? `<span class="lb-note">${esc(g.note)}</span>` : "";
+  }
+
+  function tbdCardHTML(a) {
+    const g = a.game;
+    return `<li class="card lb-game lb-tbd" data-game="${esc(a.id)}" data-open="false" data-grade="pass">
+      <div class="lb-game-top">
+        <span class="lb-teams">${teamLine(g.away, "")}${teamLine(g.home, "")}</span>
+        <span class="lb-when">${noteHTML(g)}${scoreTxt(g)}${g.broadcast ? `<span class="lb-tv">${esc(g.broadcast)}</span>` : ""}</span>
+        <span class="lb-lines">
+          <span><b>Line</b> TBD</span>
+          <span><b>Ours</b> TBD</span>
+        </span>
+        <span class="lb-best"><span class="lb-best-k">Lab</span> Teams not set yet</span>
+      </div>
     </li>`;
   }
 

@@ -32,12 +32,32 @@ export async function fetchWeekSlate({ week, seasonType = 2, year } = {}) {
   if (week) { params.set("week", week); params.set("seasontype", seasonType); }
   if (year) params.set("dates", year);  // ESPN ignores year=; dates=YYYY picks the season
   const data = await getJSON(`${BASE}/scoreboard?${params}`);
-  return {
+  const out = {
     week: data.week?.number ?? week ?? null,
     seasonType: data.season?.type ?? seasonType,
     year: data.season?.year ?? year ?? null,
     games: (data.events || []).map(normalizeGame),
   };
+  // Postseason: ESPN files the bowls under week 1 and the playoff under week 999. Show both as one
+  // "Bowls & Playoff" slate, in kickoff order, so later playoff rounds (teams TBD) are listed too.
+  if (out.seasonType === 3) {
+    const seen = new Set(out.games.map((g) => g.id));
+    for (const wk of [1, 999]) {
+      if (wk === out.week) continue;
+      try {
+        const p = new URLSearchParams({ groups: "80", limit: "400", week: wk, seasontype: 3 });
+        if (out.year) p.set("dates", out.year);
+        const more = await getJSON(`${BASE}/scoreboard?${p}`);
+        for (const ev of more.events || []) {
+          const g = normalizeGame(ev);
+          if (!seen.has(g.id)) { seen.add(g.id); out.games.push(g); }
+        }
+      } catch { /* the bowls alone are still worth showing */ }
+    }
+    out.week = 1;
+    out.games.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  }
+  return out;
 }
 
 // Full game package: box score, drives, scoring plays, win probability, leaders...
@@ -59,8 +79,10 @@ function teamFrom(c) {
   const logo = t.logo || t.logos?.[0]?.href || `https://a.espncdn.com/i/teamlogos/ncaa/500/${t.id}.png`;
   const rank = c.curatedRank?.current ?? c.rank ?? null;
   const record = (c.records || c.record || []).find?.((r) => r.type === "total" || r.name === "overall" || r.type === "overall");
+  const label = t.abbreviation || t.displayName || "";
   return {
     id: String(t.id),
+    tbd: !t.id || Number(t.id) <= 0 || /^(tbd|tba)\b/i.test(label),
     abbr: t.abbreviation || "",
     name: t.displayName || t.name || "",
     short: t.shortDisplayName || t.location || t.displayName || "",
@@ -171,6 +193,8 @@ export function normalizeGame(ev) {
     ...stateFrom(ev.status || c.status),
     home, away,
     neutral: !!c.neutralSite,
+    note: c.notes?.[0]?.headline || ev.notes?.[0]?.headline || null,   // bowl or playoff round name
+    seasonType: Number(ev.season?.type) || null,
     odds: oddsFrom(c.odds?.[0], home, away),
     broadcast: bc.length ? bc.join(" / ") : (c.broadcast || null),
     venue: v.fullName ? [v.fullName, [v.address?.city, v.address?.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : null,
