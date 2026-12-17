@@ -10,7 +10,7 @@
 // Every probability here is for the side named. Spread lines are from the picked side (+ = getting points).
 // Home line conventions follow model.js / insights.js (odds.spread is the HOME line, negative = home favored).
 
-import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261217a";
+import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261217b";
 
 // How much of each signal reaches the hit chance. Walk-forward, our ratings alone went ~48% against
 // closing spreads this season (scripts/backtest_model.mjs), so they set "our line" and break ties but don't
@@ -101,9 +101,9 @@ export const SIDE_ANGLES = [
   { id: "hot-ats", label: "Covered 3 straight", why: "Riding the team that keeps beating the number",
     test: (s) => s.last3 === 3 },
   { id: "off-bye", label: "Coming off a bye", why: "Extra week to heal and prepare",
-    test: (s) => s.rest !== null && s.rest >= 13 },
+    test: (s, c) => c.wk <= 15 && s.rest !== null && s.rest >= 13 },
   { id: "short-week", label: "Short week", why: "Six days or less since the last game",
-    test: (s) => s.rest !== null && s.rest <= 6.5 },
+    test: (s, c) => c.wk <= 15 && s.rest !== null && s.rest <= 6.5 },
   { id: "home-dog", label: "Home dog of 7+", why: "Big home underdogs keep it closer than the number",
     test: (s, c) => c.home && !c.neutral && c.line !== null && c.line >= 7 },
   { id: "road-chalk", label: "Road favorite of 10+", why: "Laying double digits on the road is a tax",

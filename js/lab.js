@@ -8,14 +8,14 @@
 // Data, all public and keyless: ESPN's week scoreboard (games + current odds), data/season-YYYY.json
 // (finished games with closing lines, the model's fuel) and data/history.json (the house's own picks).
 
-import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText } from "./espn.js?v=20261217a";
-import { loadSeasonData, getCrew } from "./store.js?v=20261217a";
-import { loadHistory } from "./history.js?v=20261217a";
-import { ratingsTable, FCS } from "./model.js?v=20261217a";
+import { fetchWeekSlate, logoHTML, escapeHTML as esc, kickoffText } from "./espn.js?v=20261217b";
+import { loadSeasonData, getCrew } from "./store.js?v=20261217b";
+import { loadHistory } from "./history.js?v=20261217b";
+import { ratingsTable, FCS } from "./model.js?v=20261217b";
 import {
   buildContext, analyzeGame, boards, isFbsGame, labBacktest, settle, recText,
   BUCKET_TEXT, KNOBS,
-} from "./lab-core.js?v=20261217a";
+} from "./lab-core.js?v=20261217b";
 
 const WEEK_MIN = 1;
 const REG_MAX = 15;     // last regular-season week; "next" from here goes to Bowls & Playoff
@@ -487,7 +487,7 @@ export function mountLab(root, { onOpenGame } = {}) {
   }
 
   function noteHTML(g) {
-    return g.note ? `<span class="lb-note">${esc(g.note)}</span>` : "";
+    return g.note ? `<span class="lb-bowl">${esc(g.note)}</span>` : "";
   }
 
   function tbdCardHTML(a) {

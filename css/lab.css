@@ -213,5 +213,5 @@
   .lab .lb-spots { grid-template-columns: 1fr 1fr; }
   .lab .lb-spots .lb-spot:nth-child(3) { grid-column: 1 / -1; }
 }
-.lab .lb-note { font: 700 .74rem/1.2 var(--f-cond); letter-spacing: .04em; text-transform: uppercase; color: var(--gold-ink); max-width: 12em; }
+.lab .lb-bowl { font: 700 .74rem/1.2 var(--f-cond); letter-spacing: .04em; text-transform: uppercase; color: var(--gold-ink); max-width: 12em; }
 .lab .lb-tbd .lb-game-top { cursor: default; }
