@@ -3,8 +3,8 @@
 // parlays.json carries  crew: [{ id, name, photo }]  and each leg can carry  by: "<crew id>".
 // Records are never stored: legs with a sheet result (leg.r) count as the sheet says, the rest are graded from ESPN finals.
 
-import { gradeLeg, legLabel } from "./grade.js?v=20261217b";
-import { escapeHTML as esc } from "./espn.js?v=20261217b";
+import { gradeLeg, legLabel } from "./grade.js?v=20261217c";
+import { escapeHTML as esc } from "./espn.js?v=20261217c";
 
 export function crewMap(crew) {
   return new Map((crew || []).map((c) => [String(c.id), c]));

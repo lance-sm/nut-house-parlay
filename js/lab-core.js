@@ -10,7 +10,7 @@
 // Every probability here is for the side named. Spread lines are from the picked side (+ = getting points).
 // Home line conventions follow model.js / insights.js (odds.spread is the HOME line, negative = home favored).
 
-import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261217b";
+import { fitModel, project, phi, tierOf, DEFAULTS, FCS } from "./model.js?v=20261217c";
 
 // How much of each signal reaches the hit chance. Walk-forward, our ratings alone went ~48% against
 // closing spreads this season (scripts/backtest_model.mjs), so they set "our line" and break ties but don't
@@ -93,9 +93,9 @@ function stateAt(T, id, t) {
 
 export const SIDE_ANGLES = [
   { id: "upset-hangover", label: "Coming off an upset win", why: "Teams that just pulled an upset get overpriced the next week",
-    test: (s) => !!s.last && s.last.won && s.last.line !== null && s.last.line > 0 },
+    test: (s, c) => c.wk <= 15 && !!s.last && s.last.won && s.last.line !== null && s.last.line > 0 },
   { id: "hype-tax", label: "Blew out the number last week", why: "A 14+ point cover or a 28+ point win inflates the next line",
-    test: (s) => !!s.last && ((s.last.cover !== null && s.last.cover >= 14) || s.last.margin >= 28) },
+    test: (s, c) => c.wk <= 15 && !!s.last && ((s.last.cover !== null && s.last.cover >= 14) || s.last.margin >= 28) },
   { id: "buy-low", label: "Failed to cover 3 straight", why: "The market sours on a team after three misses",
     test: (s) => s.last3 === 0 },
   { id: "hot-ats", label: "Covered 3 straight", why: "Riding the team that keeps beating the number",

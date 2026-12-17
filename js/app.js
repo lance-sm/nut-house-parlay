@@ -1,10 +1,10 @@
-import { fetchScoreboardDay, fetchSummary, etDateKey, kickoffText, logoHTML, escapeHTML } from "./espn.js?v=20261217b";
-import { gradeLeg, gradeParlay, legLabel, fmtOdds, parlayPrice, decimalToAmerican } from "./grade.js?v=20261217b";
+import { fetchScoreboardDay, fetchSummary, etDateKey, kickoffText, logoHTML, escapeHTML } from "./espn.js?v=20261217c";
+import { gradeLeg, gradeParlay, legLabel, fmtOdds, parlayPrice, decimalToAmerican } from "./grade.js?v=20261217c";
 import {
   loadSeasonLog, localParlays, saveLocal, mergeParlays, setCurrentId,
   cachedResults, cacheResult, decodeParlay, shareURL, loadSeasonData, getCrew,
-} from "./store.js?v=20261217b";
-import { crewMap, avatarHTML, mountCrew } from "./crew.js?v=20261217b";
+} from "./store.js?v=20261217c";
+import { crewMap, avatarHTML, mountCrew } from "./crew.js?v=20261217c";
 
 const LIVE_MS = 20_000;
 const IDLE_MS = 60_000;
@@ -262,7 +262,7 @@ async function showTab(tab) {
     root.innerHTML = `<div class="bk-sec-h"><h2 class="bk-h2">This season, live</h2><span class="bk-aux">Graded by the Bozo Picks sheet, ESPN until it's filled in</span></div>
       <div class="crew-stack" id="crew-live"></div><div class="crew-stack bk" id="crew-book"></div>`;
     state.crew = mountCrew($("crew-live"), { parlays: state.parlays, crew: getCrew(), resolveGame });
-    import("./history.js?v=20261217b")
+    import("./history.js?v=20261217c")
       .then(({ mountHistory }) => { state.book = mountHistory($("crew-book"), { crew: getCrew() }); })
       .catch((err) => { $("crew-book").innerHTML = `<p class="banner error">Couldn't load the record book: ${escapeHTML(err.message)}</p>`; });
     return;
@@ -270,7 +270,7 @@ async function showTab(tab) {
   if (tab === "lab") {
     if (state.lab) return;
     try {
-      const { mountLab } = await import("./lab.js?v=20261217b");
+      const { mountLab } = await import("./lab.js?v=20261217c");
       state.lab = mountLab($("lab-view"), {
         onOpenGame: (eventId) => { location.hash = `g=${encodeURIComponent(eventId)}`; },
       });
@@ -281,7 +281,7 @@ async function showTab(tab) {
   }
   if (tab !== "scout" || state.scout) return;
   try {
-    const { mountScout } = await import("./scout.js?v=20261217b");
+    const { mountScout } = await import("./scout.js?v=20261217c");
     state.scout = mountScout($("scout-view"), {
       parlays: state.parlays,
       currentParlay: state.current,
@@ -335,7 +335,7 @@ async function openDetail(eventId) {
   const el = openSheet("detail");
   const legs = state.current?.legs.filter((l) => String(l.e) === String(eventId)) || [];
   try {
-    const { mountDetail } = await import("./detail.js?v=20261217b");
+    const { mountDetail } = await import("./detail.js?v=20261217c");
     if (state.sheet?.el !== el) return;
     state.sheet.handle = mountDetail(el, { eventId, legs, onClose: leaveSheet });
   } catch (err) {
@@ -347,7 +347,7 @@ async function openDetail(eventId) {
 async function openBuilder(initial) {
   const el = openSheet("builder");
   try {
-    const { mountBuilder } = await import("./builder.js?v=20261217b");
+    const { mountBuilder } = await import("./builder.js?v=20261217c");
     if (state.sheet?.el !== el) return;
     state.sheet.handle = mountBuilder(el, {
       initial,
