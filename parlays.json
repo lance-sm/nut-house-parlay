@@ -217,6 +217,21 @@
         { "e": "401869545", "t": "spread", "s": "61", "l": -7.5, "o": null, "n": "Georgia", "g": "TEX vs. UGA", "k": "2026-12-05T21:00Z", "by": "micah" },
         { "e": "401869532", "t": "spread", "s": "2636", "l": -4.5, "o": null, "n": "UTSA", "g": "UNT @ UTSA", "k": "2026-12-06T01:00Z", "by": "seth" }
       ]
+    },
+    {
+      "id": "2026-cfp1",
+      "name": "CFP First Round",
+      "date": "2026-12-19",
+      "stake": null,
+      "payout": null,
+      "legs": [
+        { "e": "401874295", "t": "ml", "s": "84", "l": null, "o": null, "n": "Indiana", "g": "IU @ BYU", "k": "2026-12-19T01:00Z", "by": "noah" },
+        { "e": "401874295", "t": "total", "s": "u", "l": 43.5, "o": null, "n": null, "g": "IU @ BYU", "k": "2026-12-19T01:00Z", "by": "lance" },
+        { "e": "401874296", "t": "ml", "s": "2633", "l": null, "o": null, "n": "Tennessee", "g": "IOWA @ TENN", "k": "2026-12-19T17:00Z", "by": "patrick" },
+        { "e": "401874297", "t": "total", "s": "u", "l": 51.5, "o": null, "n": null, "g": "BOIS @ TEX", "k": "2026-12-19T20:30Z", "by": "michael" },
+        { "e": "401874297", "t": "spread", "s": "68", "l": 18.5, "o": null, "n": "Boise State", "g": "BOIS @ TEX", "k": "2026-12-19T20:30Z", "by": "seth" },
+        { "e": "401874298", "t": "spread", "s": "2641", "l": 9.5, "o": null, "n": "Texas Tech", "g": "TTU @ MIA", "k": "2026-12-20T00:30Z", "by": "micah" }
+      ]
     }
   ]
 }
